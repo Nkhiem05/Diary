@@ -1,0 +1,991 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Task Threads Pro</title>
+    <style>
+      :root {
+        --bg-page: #f1f5f9;
+        --bg-surface: #ffffff;
+        --bg-subtle: #f8fafc;
+        --bg-sub-card: #eef2ff;
+        --text-main: #0f172a;
+        --text-muted: #64748b;
+        --border: #e2e8f0;
+        --line: #cbd5e1;
+        --accent: #6366f1;
+        --accent-2: #8b5cf6;
+        --accent-soft: #e0e7ff;
+        --success: #10b981;
+        --danger: #ef4444;
+        --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+      }
+
+      [data-theme="dark"] {
+        --bg-page: #0b1120;
+        --bg-surface: #131c31;
+        --bg-subtle: #1e293b;
+        --bg-sub-card: #1a233d;
+        --text-main: #f1f5f9;
+        --text-muted: #94a3b8;
+        --border: #273449;
+        --line: #334155;
+        --accent: #818cf8;
+        --accent-2: #a78bfa;
+        --accent-soft: rgba(99, 102, 241, 0.18);
+        --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+
+      body {
+        background: var(--bg-page);
+        color: var(--text-main);
+        min-height: 100vh;
+        transition:
+          background 0.25s,
+          color 0.25s;
+      }
+
+      /* Header */
+      .app-header {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        background: var(--bg-surface);
+        border-bottom: 1px solid var(--border);
+        padding: 14px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .brand-logo {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 16px;
+        box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
+      }
+
+      .brand h1 {
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.3px;
+      }
+
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .theme-btn {
+        border: 1px solid var(--border);
+        background: var(--bg-subtle);
+        color: var(--text-main);
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        cursor: pointer;
+        font-size: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      /* Khung Layout chung (Mobile: 1 cột, Laptop: 2 cột) */
+      .app-layout {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 16px 16px 180px 16px;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+
+      /* Cột trái (Tiến độ + Form nhập trên Laptop) */
+      .sidebar {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .panel {
+        background: var(--bg-surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 16px;
+        box-shadow: var(--shadow);
+      }
+
+      /* Tiến độ */
+      .stats-top {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 8px;
+      }
+
+      .progress-track {
+        height: 8px;
+        background: var(--bg-subtle);
+        border-radius: 99px;
+        overflow: hidden;
+        margin-bottom: 12px;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--accent), var(--success));
+        border-radius: 99px;
+        transition: width 0.3s ease;
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        text-align: center;
+      }
+
+      .stat-item {
+        background: var(--bg-subtle);
+        border-radius: 10px;
+        padding: 8px 4px;
+      }
+
+      .stat-num {
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--accent);
+      }
+
+      .stat-label {
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      /* Thanh tìm kiếm & lọc */
+      .toolbar {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 16px;
+      }
+
+      .search-input {
+        width: 100%;
+        padding: 10px 14px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--bg-surface);
+        color: var(--text-main);
+        font-size: 14px;
+        outline: none;
+      }
+
+      .search-input:focus {
+        border-color: var(--accent);
+      }
+
+      .filter-pills {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .pill {
+        padding: 6px 14px;
+        border-radius: 99px;
+        border: 1px solid var(--border);
+        background: var(--bg-surface);
+        color: var(--text-muted);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .pill.active {
+        background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        color: #fff;
+        border-color: transparent;
+      }
+
+      /* Danh sách Thread */
+      .thread-list {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .task-group {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* Dây nối dọc giữa các việc chính */
+      .task-group:not(:last-child)::before {
+        content: "";
+        position: absolute;
+        left: 17px;
+        top: 36px;
+        bottom: -8px;
+        width: 2.5px;
+        background: linear-gradient(to bottom, var(--accent), var(--line));
+        z-index: 1;
+      }
+
+      .main-task {
+        display: flex;
+        gap: 12px;
+        padding-bottom: 14px;
+        position: relative;
+        z-index: 2;
+      }
+
+      .node-col {
+        width: 36px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        flex-shrink: 0;
+      }
+
+      .main-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        color: #fff;
+        font-size: 13px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 3px solid var(--bg-page);
+        cursor: pointer;
+        transition:
+          transform 0.15s,
+          background 0.2s;
+      }
+
+      .main-avatar.done {
+        background: var(--success);
+      }
+
+      .content-col {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .date-tag {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--accent);
+        background: var(--accent-soft);
+        padding: 2px 9px;
+        border-radius: 6px;
+        margin-bottom: 5px;
+      }
+
+      .task-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 12px 14px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+        transition: border-color 0.2s;
+      }
+
+      .task-card.done {
+        opacity: 0.65;
+      }
+
+      .task-card.done .task-text {
+        text-decoration: line-through;
+        color: var(--text-muted);
+      }
+
+      .task-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 4px;
+      }
+
+      .task-role {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        color: var(--accent);
+      }
+
+      .task-role.sub {
+        color: var(--accent-2);
+      }
+
+      .card-actions {
+        display: flex;
+        gap: 6px;
+      }
+
+      .icon-btn {
+        background: none;
+        border: none;
+        color: var(--text-muted);
+        font-size: 13px;
+        cursor: pointer;
+        padding: 2px 5px;
+        border-radius: 6px;
+      }
+
+      .icon-btn:hover {
+        background: var(--bg-subtle);
+        color: var(--text-main);
+      }
+
+      .icon-btn.del:hover {
+        color: var(--danger);
+      }
+
+      .task-text {
+        font-size: 14px;
+        line-height: 1.5;
+        word-break: break-word;
+      }
+
+      /* Khu vực Việc phụ */
+      .sub-tasks-wrapper {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-left: 48px;
+        margin-bottom: 20px;
+        position: relative;
+      }
+
+      .sub-task {
+        position: relative;
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+      }
+
+      /* Dây nối cong chữ L từ việc chính sang việc phụ */
+      .sub-task::before {
+        content: "";
+        position: absolute;
+        left: -31px;
+        top: -16px;
+        width: 26px;
+        height: 36px;
+        border-left: 2.5px solid var(--line);
+        border-bottom: 2.5px solid var(--line);
+        border-bottom-left-radius: 12px;
+        pointer-events: none;
+      }
+
+      .sub-task:not(:last-child)::after {
+        content: "";
+        position: absolute;
+        left: -31px;
+        top: 10px;
+        bottom: -20px;
+        width: 2.5px;
+        background-color: var(--line);
+      }
+
+      .sub-dot {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        border: 2px solid var(--accent-2);
+        background: var(--bg-surface);
+        margin-top: 12px;
+        flex-shrink: 0;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        color: #fff;
+        z-index: 2;
+      }
+
+      .sub-dot.done {
+        background: var(--success);
+        border-color: var(--success);
+      }
+
+      .sub-task .task-card {
+        background: var(--bg-sub-card);
+        border-color: transparent;
+      }
+
+      /* Composer (Trên Mobile: cố định đáy; trên Laptop: nằm trong sidebar) */
+      .composer-box {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: var(--bg-surface);
+        border-top: 1px solid var(--border);
+        padding: 12px 14px 16px 14px;
+        z-index: 40;
+        box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.08);
+      }
+
+      .composer-meta {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+
+      .composer-meta input[type="date"],
+      .composer-meta select,
+      .parent-select-row select {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 8px 10px;
+        font-size: 13px;
+        color: var(--text-main);
+        background: var(--bg-subtle);
+        outline: none;
+      }
+
+      .composer-meta input[type="date"] {
+        flex: 1;
+      }
+
+      .parent-select-row {
+        display: none;
+        margin-bottom: 8px;
+      }
+
+      .parent-select-row.show {
+        display: block;
+      }
+
+      .parent-select-row select {
+        width: 100%;
+        border-style: dashed;
+        border-color: var(--accent-2);
+      }
+
+      .composer-input-row {
+        display: flex;
+        gap: 8px;
+      }
+
+      .composer-input-row input[type="text"] {
+        flex: 1;
+        padding: 11px 14px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        font-size: 14px;
+        outline: none;
+        background: var(--bg-subtle);
+        color: var(--text-main);
+      }
+
+      .composer-input-row input[type="text"]:focus {
+        border-color: var(--accent);
+      }
+
+      .btn-add {
+        background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        color: #fff;
+        border: none;
+        border-radius: 12px;
+        padding: 0 18px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+      }
+
+      .btn-add:active {
+        transform: scale(0.96);
+      }
+
+      .empty-state {
+        text-align: center;
+        padding: 40px 20px;
+        color: var(--text-muted);
+        font-size: 14px;
+      }
+
+      /* Giao diện Laptop / Desktop (>= 860px) */
+      @media (min-width: 860px) {
+        .app-layout {
+          grid-template-columns: 360px 1fr;
+          align-items: start;
+          padding: 24px 20px 60px 20px;
+        }
+
+        .sidebar {
+          position: sticky;
+          top: 84px;
+        }
+
+        .composer-box {
+          position: static;
+          border: 1px solid var(--border);
+          border-radius: 16px;
+          box-shadow: var(--shadow);
+          padding: 16px;
+        }
+
+        .composer-input-row {
+          flex-direction: column;
+        }
+
+        .btn-add {
+          padding: 11px;
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-logo">T</div>
+        <h1>Task Threads</h1>
+      </div>
+      <div class="header-actions">
+        <button
+          class="theme-btn"
+          id="themeBtn"
+          onclick="toggleTheme()"
+          title="Đổi giao diện Sáng/Tối"
+        >
+          🌙
+        </button>
+      </div>
+    </header>
+
+    <div class="app-layout">
+      <!-- Cột trái: Thống kê + Form nhập -->
+      <aside class="sidebar">
+        <div class="panel">
+          <div class="stats-top">
+            <span>Tiến độ hoàn thành</span>
+            <span id="progressText">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-item">
+              <div class="stat-num" id="statMain">0</div>
+              <div class="stat-label">Việc chính</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-num" id="statSub">0</div>
+              <div class="stat-label">Việc phụ</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-num" id="statDone" style="color: var(--success)">
+                0
+              </div>
+              <div class="stat-label">Đã xong</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Form nhập việc -->
+        <div class="composer-box">
+          <div class="composer-meta">
+            <input type="date" id="taskDate" />
+            <select id="taskRole" onchange="toggleParentSelect()">
+              <option value="main">● Việc chính</option>
+              <option value="sub">↳ Việc phụ</option>
+            </select>
+          </div>
+
+          <div class="parent-select-row" id="parentSelectRow">
+            <select id="parentTaskSelect"></select>
+          </div>
+
+          <div class="composer-input-row">
+            <input
+              type="text"
+              id="taskInput"
+              placeholder="Nhập nội dung công việc..."
+              onkeypress="handleEnter(event)"
+            />
+            <button class="btn-add" onclick="addTask()">+ Thêm việc</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Cột phải: Bộ lọc + Danh sách Thread -->
+      <main>
+        <div class="toolbar">
+          <input
+            type="text"
+            class="search-input"
+            id="searchInput"
+            placeholder="🔍 Tìm kiếm công việc..."
+            oninput="render()"
+          />
+          <div class="filter-pills">
+            <button class="pill active" onclick="setFilter('all', this)">
+              Tất cả
+            </button>
+            <button class="pill" onclick="setFilter('active', this)">
+              Đang làm
+            </button>
+            <button class="pill" onclick="setFilter('done', this)">
+              Đã xong
+            </button>
+          </div>
+        </div>
+
+        <div class="thread-list" id="threadList"></div>
+      </main>
+    </div>
+
+    <script>
+      let tasks = JSON.parse(localStorage.getItem("thread_tasks_v2")) || [
+        {
+          id: 1,
+          date: "2026-12-25",
+          text: "Hoàn thiện giao diện Task Threads responsive",
+          done: false,
+          subs: [
+            {
+              id: 101,
+              date: "2026-12-25",
+              text: "Phối lại màu gradient và thêm Dark Mode",
+              done: true,
+            },
+            {
+              id: 102,
+              date: "2026-12-26",
+              text: "Chỉnh bố cục 2 cột cho Laptop, 1 cột cho Mobile",
+              done: false,
+            },
+          ],
+        },
+        {
+          id: 2,
+          date: "2026-12-27",
+          text: "Ôn tập bài tập và dọn dẹp deadline cuối tuần",
+          done: false,
+          subs: [],
+        },
+      ];
+
+      let currentFilter = "all";
+      document.getElementById("taskDate").valueAsDate = new Date();
+
+      // Khôi phục theme
+      if (localStorage.getItem("theme") === "dark") {
+        document.documentElement.setAttribute("data-theme", "dark");
+        document.getElementById("themeBtn").textContent = "☀️";
+      }
+
+      function toggleTheme() {
+        const isDark =
+          document.documentElement.getAttribute("data-theme") === "dark";
+        if (isDark) {
+          document.documentElement.removeAttribute("data-theme");
+          localStorage.setItem("theme", "light");
+          document.getElementById("themeBtn").textContent = "🌙";
+        } else {
+          document.documentElement.setAttribute("data-theme", "dark");
+          localStorage.setItem("theme", "dark");
+          document.getElementById("themeBtn").textContent = "☀️";
+        }
+      }
+
+      function formatDateVN(isoDate) {
+        if (!isoDate) return "";
+        const [y, m, d] = isoDate.split("-");
+        return `${d}/${m}/${y}`;
+      }
+
+      function saveTasks() {
+        localStorage.setItem("thread_tasks_v2", JSON.stringify(tasks));
+      }
+
+      function setFilter(filter, btn) {
+        currentFilter = filter;
+        document
+          .querySelectorAll(".pill")
+          .forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        render();
+      }
+
+      function toggleParentSelect() {
+        const role = document.getElementById("taskRole").value;
+        const row = document.getElementById("parentSelectRow");
+        if (role === "sub") {
+          row.classList.add("show");
+          updateParentOptions();
+        } else {
+          row.classList.remove("show");
+        }
+      }
+
+      function updateParentOptions() {
+        const select = document.getElementById("parentTaskSelect");
+        select.innerHTML = "";
+        if (tasks.length === 0) {
+          select.innerHTML = '<option value="">Chưa có việc chính nào</option>';
+          return;
+        }
+        tasks.forEach((t, idx) => {
+          const opt = document.createElement("option");
+          opt.value = t.id;
+          opt.textContent = `Nối vào #${idx + 1}: ${t.text}`;
+          select.appendChild(opt);
+        });
+      }
+
+      function updateStats() {
+        let mainCount = tasks.length;
+        let subCount = 0;
+        let doneCount = 0;
+
+        tasks.forEach((t) => {
+          if (t.done) doneCount++;
+          t.subs.forEach((s) => {
+            subCount++;
+            if (s.done) doneCount++;
+          });
+        });
+
+        const total = mainCount + subCount;
+        const percent = total === 0 ? 0 : Math.round((doneCount / total) * 100);
+
+        document.getElementById("statMain").textContent = mainCount;
+        document.getElementById("statSub").textContent = subCount;
+        document.getElementById("statDone").textContent = doneCount;
+        document.getElementById("progressText").textContent = `${percent}%`;
+        document.getElementById("progressFill").style.width = `${percent}%`;
+      }
+
+      function render() {
+        const list = document.getElementById("threadList");
+        const query = document
+          .getElementById("searchInput")
+          .value.trim()
+          .toLowerCase();
+        list.innerHTML = "";
+
+        updateStats();
+
+        const filtered = tasks.filter((main) => {
+          const matchText =
+            main.text.toLowerCase().includes(query) ||
+            main.subs.some((s) => s.text.toLowerCase().includes(query));
+          if (!matchText) return false;
+          if (currentFilter === "active")
+            return !main.done || main.subs.some((s) => !s.done);
+          if (currentFilter === "done")
+            return main.done || main.subs.some((s) => s.done);
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          list.innerHTML =
+            '<div class="empty-state">Không tìm thấy công việc nào phù hợp.</div>';
+          updateParentOptions();
+          return;
+        }
+
+        filtered.forEach((main, index) => {
+          const group = document.createElement("div");
+          group.className = "task-group";
+
+          let html = `
+          <div class="main-task">
+            <div class="node-col">
+              <div class="main-avatar ${main.done ? "done" : ""}" onclick="toggleMain(${main.id})" title="Bấm để đánh dấu xong">
+                ${main.done ? "✓" : index + 1}
+              </div>
+            </div>
+            <div class="content-col">
+              <div class="date-tag">📅 ${formatDateVN(main.date)}</div>
+              <div class="task-card ${main.done ? "done" : ""}">
+                <div class="task-header">
+                  <span class="task-role">Việc chính</span>
+                  <div class="card-actions">
+                    <button class="icon-btn" onclick="editMain(${main.id})" title="Sửa">✎</button>
+                    <button class="icon-btn del" onclick="deleteMain(${main.id})" title="Xóa">✕</button>
+                  </div>
+                </div>
+                <div class="task-text">${escapeHtml(main.text)}</div>
+              </div>
+            </div>
+          </div>
+        `;
+
+          const visibleSubs = main.subs.filter((sub) => {
+            if (currentFilter === "active") return !sub.done;
+            if (currentFilter === "done") return sub.done;
+            return true;
+          });
+
+          if (visibleSubs.length > 0) {
+            html += `<div class="sub-tasks-wrapper">`;
+            visibleSubs.forEach((sub) => {
+              html += `
+              <div class="sub-task">
+                <div class="sub-dot ${sub.done ? "done" : ""}" onclick="toggleSub(${main.id}, ${sub.id})" title="Đánh dấu xong">
+                  ${sub.done ? "✓" : ""}
+                </div>
+                <div class="content-col">
+                  <div class="date-tag">📅 ${formatDateVN(sub.date)}</div>
+                  <div class="task-card ${sub.done ? "done" : ""}">
+                    <div class="task-header">
+                      <span class="task-role sub">Việc phụ</span>
+                      <div class="card-actions">
+                        <button class="icon-btn" onclick="editSub(${main.id}, ${sub.id})" title="Sửa">✎</button>
+                        <button class="icon-btn del" onclick="deleteSub(${main.id}, ${sub.id})" title="Xóa">✕</button>
+                      </div>
+                    </div>
+                    <div class="task-text">${escapeHtml(sub.text)}</div>
+                  </div>
+                </div>
+              </div>
+            `;
+            });
+            html += `</div>`;
+          }
+
+          group.innerHTML = html;
+          list.appendChild(group);
+        });
+
+        updateParentOptions();
+      }
+
+      function addTask() {
+        const text = document.getElementById("taskInput").value.trim();
+        const date = document.getElementById("taskDate").value;
+        const role = document.getElementById("taskRole").value;
+
+        if (!text) return alert("Bạn chưa nhập nội dung công việc!");
+
+        if (role === "main") {
+          tasks.push({ id: Date.now(), date, text, done: false, subs: [] });
+        } else {
+          const parentId = Number(
+            document.getElementById("parentTaskSelect").value,
+          );
+          const parent = tasks.find((t) => t.id === parentId);
+          if (!parent) return alert("Hãy tạo ít nhất 1 việc chính trước!");
+          parent.subs.push({ id: Date.now(), date, text, done: false });
+        }
+
+        document.getElementById("taskInput").value = "";
+        saveTasks();
+        render();
+      }
+
+      function toggleMain(id) {
+        const item = tasks.find((t) => t.id === id);
+        if (item) item.done = !item.done;
+        saveTasks();
+        render();
+      }
+
+      function toggleSub(mainId, subId) {
+        const parent = tasks.find((t) => t.id === mainId);
+        const sub = parent?.subs.find((s) => s.id === subId);
+        if (sub) sub.done = !sub.done;
+        saveTasks();
+        render();
+      }
+
+      function editMain(id) {
+        const item = tasks.find((t) => t.id === id);
+        if (!item) return;
+        const next = prompt("Sửa nội dung việc chính:", item.text);
+        if (next !== null && next.trim()) {
+          item.text = next.trim();
+          saveTasks();
+          render();
+        }
+      }
+
+      function editSub(mainId, subId) {
+        const parent = tasks.find((t) => t.id === mainId);
+        const sub = parent?.subs.find((s) => s.id === subId);
+        if (!sub) return;
+        const next = prompt("Sửa nội dung việc phụ:", sub.text);
+        if (next !== null && next.trim()) {
+          sub.text = next.trim();
+          saveTasks();
+          render();
+        }
+      }
+
+      function deleteMain(id) {
+        tasks = tasks.filter((t) => t.id !== id);
+        saveTasks();
+        render();
+      }
+
+      function deleteSub(mainId, subId) {
+        const parent = tasks.find((t) => t.id === mainId);
+        if (parent) {
+          parent.subs = parent.subs.filter((s) => s.id !== subId);
+          saveTasks();
+          render();
+        }
+      }
+
+      function handleEnter(e) {
+        if (e.key === "Enter") addTask();
+      }
+
+      function escapeHtml(str) {
+        return str.replace(
+          /[&<>"']/g,
+          (m) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[m],
+        );
+      }
+
+      render();
+    </script>
+  </body>
+</html>
